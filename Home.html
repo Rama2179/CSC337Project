@@ -185,28 +185,32 @@
     </style>
 </head>
 <body>
+    <!-- Profile header on top right -->
     <a href="ProfilePage.html?user=myprofile" class="profile-access">
         <img class="profile-image" src="https://mamp.one/wp-content/uploads/2024/09/image-resources2.jpg" alt="User profile">
     </a>
 
+    <!-- Example image post (ALL IMAGES ARE PLACEHOLDERS)-->
     <div class="image-post-container">
         <a href="ProfilePage.html?user=tester" class="avatar-link">
             <img class="poster-avatar" src="https://mamp.one/wp-content/uploads/2024/09/image-resources2.jpg" alt="Avatar">
         </a>
         
         <div class="post-body">
+            <!-- Poster's details -->
             <span class="poster-details">
                 <a href="ProfilePage.html?user=tester" class="profile-link">
                     <span class="display-name">Poster</span>
                 </a>
             </span>
 
+            <!-- Post Content -->
             <span class="post-text">test, test, test, test, test, test, test, test, test, test, test, test, test, 
                 test, test.
             </span>
-            
             <img class="image-post-img" src="https://media.istockphoto.com/id/1381637603/photo/mountain-landscape.jpg?s=612x612&w=0&k=20&c=w64j3fW8C96CfYo3kbi386rs_sHH_6BGe8lAAAFS-y4=">
-
+            
+            <!-- Post actions -->
             <div class="post-actions">
                 <div class="action-item" onclick="toggleComments(this)">💬 12</div>
                 <div class="action-item like-btn" onclick="toggleLike(this)">
@@ -233,12 +237,14 @@
     </div>
 
     <script>
+        //Comment Functionality 
         function toggleComments(button) {
             const postBody = button.closest('.post-body');
             const commentsSection = postBody.querySelector('.comments-section');
             commentsSection.classList.toggle('open');
         }
 
+        //Like Functionality
         function toggleLike(button) {
             const countSpan = button.querySelector('.like-count');
             const heartSpan = button.querySelector('.heart-icon');
