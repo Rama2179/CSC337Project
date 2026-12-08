@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Log In</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: rgb(0, 0, 0);
+            color: #e7e9ea;
+        }
+
+        .auth-container {
+            border: 1px solid rgb(47, 51, 54);
+            padding: 20px;
+            width: 350px;
+            margin: 60px auto 0;
+        }
+
+        h1 {
+            font-size: 22px;
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px;
+            margin-bottom: 14px;
+            background-color: rgb(22, 24, 28);
+            color: #e7e9ea;
+            border: 1px solid rgb(47, 51, 54);
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #1d9bf0;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #1a8cd8;
+        }
+
+        .message {
+            min-height: 18px;
+            margin-top: 12px;
+            font-size: 13px;
+            color: #f91880;
+        }
+
+        .switch-link {
+            margin-top: 16px;
+            font-size: 13px;
+            color: #71767b;
+        }
+
+        .switch-link a {
+            color: #1d9bf0;
+            text-decoration: none;
+        }
+
+        .switch-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <h1>Log In</h1>
+
+        <form id="loginForm">
+            <label for="username">Username</label>
+            <input type="text" id="username">
+
+            <label for="password">Password</label>
+            <input type="password" id="password">
+
+            <button type="submit">Log In</button>
+        </form>
+
+        <div class="message" id="message"></div>
+
+        <div class="switch-link">
+            New User? Sign up here: <a href="signup.html">Sign Up</a>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').onsubmit = function (event) {
+            event.preventDefault();
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const message = document.getElementById('message');
+
+            fetch('/api/users/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: username, password: password })
+            })
+                .then(function (response) {
+                    return response.json();
+                })
+                .then(function (data) {
+                    if (data.success) {
+                        window.location.href = 'Home.html';
+                    } else {
+                        message.textContent = data.message;
+                    }
+                })
+                .catch(function (error) {
+                    message.textContent = 'Could not reach the server.';
+                });
+        };
+    </script>
+</body>
+</html>
