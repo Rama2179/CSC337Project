@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Profile</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: rgb(0, 0, 0); color: white; }
+        .top-nav { display: flex; justify-content: space-between; align-items: center; width: 480px; margin-bottom: 20px; }
+        .back-link { color: #1d9bf0; text-decoration: none; font-size: 14px; font-weight: bold; }
+        .back-link:hover { text-decoration: underline; }
+
+        /* Profile Header Card */
+        .profile-header {
+            border: 1px solid rgb(47, 51, 54); padding: 20px; width: 440px; margin-bottom: 24px;
+            border-radius: 8px; background: rgb(15, 17, 20); display: flex; align-items: center; justify-content: space-between;
+        }
+        .profile-info { display: flex; align-items: center; gap: 15px; }
+        .profile-avatar-large { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 2px solid rgb(47, 51, 54); }
+        .profile-username { font-size: 20px; font-weight: bold; color: #e7e9ea; margin: 0 0 4px 0; }
+        .profile-stats { font-size: 13px; color: #71767b; }
+
+        /* Auth Buttons */
+        .btn-primary, .btn-danger {
+            border: none; border-radius: 20px; padding: 8px 18px; font-weight: bold; cursor: pointer; font-size: 14px; text-decoration: none;
+        }
+        .btn-primary { background-color: #1d9bf0; color: white; }
+        .btn-primary:hover { background-color: #1a8cd8; }
+        .btn-danger { background-color: transparent; color: #f91880; border: 1px solid #f91880; }
+        .btn-danger:hover { background-color: rgba(249, 24, 128, 0.1); }
+
+        /* Posts Feed */
+        .section-title { font-size: 16px; color: #e7e9ea; margin-bottom: 14px; border-bottom: 1px solid rgb(47, 51, 54); padding-bottom: 8px; width: 480px; }
+        .image-post-container { border: 1px solid rgb(47, 51, 54); padding: 15px; width: 450px; margin-bottom: 20px; display: flex; gap: 12px; background: rgb(15, 17, 20); border-radius: 8px; }
+        .poster-avatar, .comment-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .comment-avatar { width: 28px; height: 28px; }
+        .post-body { display: flex; flex-direction: column; width: 100%; }
+        .display-name { font-weight: bold; color: #e7e9ea; text-decoration: none; }
+        .post-text, .post-actions { margin-bottom: 12px; }
+        .image-post-img { max-width: 100%; max-height: 400px; margin-bottom: 12px; border-radius: 6px; }
+        .post-actions { display: flex; gap: 40px; color: #71767b; font-size: 13px; border-top: 1px solid rgb(47, 51, 54); padding-top: 10px; cursor: pointer; }
+        .action-item:hover { color: #1d9bf0; }
+        .like-btn.liked { color: #f91880; }
+
+        /* Comments Section */
+        .comments-section { display: none; margin-top: 12px; border-top: 1px solid rgb(47, 51, 54); padding-top: 10px; }
+        .comments-section.open { display: block; }
+        .comment { display: flex; gap: 8px; margin-top: 8px; font-size: 13px; }
+        .comment-bubble { background-color: rgb(22, 24, 28); padding: 8px 12px; border-radius: 12px; width: 100%; }
+        .comment-form { display: flex; gap: 8px; margin-top: 10px; }
+        .comment-form input { flex: 1; background: rgb(22, 24, 28); color: white; border: 1px solid rgb(47, 51, 54); border-radius: 16px; padding: 6px 12px; }
+        .empty-msg { color: #71767b; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="top-nav">
+        <a href="Home.html" class="back-link">&larr; Back to Home</a>
+    </div>
+
+    <!-- Profile Header -->
+    <div class="profile-header">
+        <div class="profile-info">
+            <img id="profile-avatar" class="profile-avatar-large" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Default_pfp.jpg/250px-Default_pfp.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail" alt="Avatar">
+            <div>
+                <h1 id="profile-name" class="profile-username">Loading...</h1>
+                <div id="profile-post-count" class="profile-stats">0 posts</div>
+            </div>
+        </div>
+        <div id="auth-action-container"></div>
+    </div>
+
+    <div class="section-title">Posts</div>
+    <div id="user-posts-container"></div>
+
+    <script>
+        window.currentUserId = null;
+        window.currentUsername = null;
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            await checkCurrentUser();
+            await loadProfileAndPosts();
+        });
+
+        // Check logged-in user session
+        async function checkCurrentUser() {
+            try {
+                const res = await fetch('/api/users/me');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.loggedIn) {
+                        window.currentUserId = data.userId;
+                        window.currentUsername = data.username;
+                    }
+                }
+            } catch (e) {
+                console.log("Not logged in");
+            }
+        }
+
+        // Determine which profile is being viewed & render their posts
+        async function loadProfileAndPosts() {
+            const params = new URLSearchParams(window.location.search);
+            const targetParam = params.get('user'); // Can be userId or username
+
+            const authContainer = document.getElementById('auth-action-container');
+            const nameEl = document.getElementById('profile-name');
+            const avatarEl = document.getElementById('profile-avatar');
+            const countEl = document.getElementById('profile-post-count');
+            const feedContainer = document.getElementById('user-posts-container');
+
+            // If no ?user= param is given and user isn't logged in, prompt login
+            if (!targetParam && !window.currentUsername) {
+                nameEl.textContent = "Guest";
+                authContainer.innerHTML = `<a href="login.html" class="btn-primary">Log In</a>`;
+                feedContainer.innerHTML = `<p class="empty-msg">Log in to view your profile and posts.</p>`;
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/posts');
+                const allPosts = await res.json();
+
+                // Match posts by author._id OR author.username (or current logged-in user if no query param)
+                const effectiveTarget = targetParam || window.currentUserId || window.currentUsername;
+                const userPosts = allPosts.filter(post => {
+                    const authorId = post.author?._id?.toString();
+                    const authorName = post.author?.username;
+                    return authorId === effectiveTarget || authorName === effectiveTarget;
+                });
+
+                // Resolve display name & avatar
+                const resolvedUsername = userPosts[0]?.author?.username
+                    || (effectiveTarget === window.currentUserId || effectiveTarget === window.currentUsername ? window.currentUsername : effectiveTarget);
+                const resolvedAvatar = userPosts[0]?.author?.avatar
+                    || 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Default_pfp.jpg/250px-Default_pfp.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail';
+
+                nameEl.textContent = resolvedUsername || "User";
+                avatarEl.src = resolvedAvatar;
+                countEl.textContent = `${userPosts.length} ${userPosts.length === 1 ? 'post' : 'posts'}`;
+
+                // Check if viewing own profile
+                const isOwnProfile = Boolean(
+                    window.currentUsername && (
+                        !targetParam ||
+                        targetParam === window.currentUserId ||
+                        targetParam === window.currentUsername ||
+                        resolvedUsername === window.currentUsername
+                    )
+                );
+
+                if (isOwnProfile) {
+                    authContainer.innerHTML = `<button class="btn-danger" onclick="logout()">Log Out</button>`;
+                } else if (!window.currentUsername) {
+                    authContainer.innerHTML = `<a href="login.html" class="btn-primary">Log In</a>`;
+                } else {
+                    authContainer.innerHTML = '';
+                }
+
+                // Render user's posts
+                feedContainer.innerHTML = '';
+                if (userPosts.length === 0) {
+                    feedContainer.innerHTML = `<p class="empty-msg">No posts yet.</p>`;
+                    return;
+                }
+
+                userPosts.forEach(post => {
+                    const isLiked = window.currentUserId && post.likes?.includes(window.currentUserId);
+                    const postDiv = document.createElement('div');
+                    postDiv.className = 'image-post-container';
+                    postDiv.innerHTML = `
+                        <img class="poster-avatar" src="${post.author?.avatar || 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Default_pfp.jpg/250px-Default_pfp.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail'}" alt="Avatar">
+                        <div class="post-body">
+                            <span class="poster-details">
+                                <span class="display-name">${post.author?.username || 'Unknown'}</span>
+                            </span>
+                            <span class="post-text">${post.text}</span>
+                            ${post.imageUrl ? `<img class="image-post-img" src="${post.imageUrl}">` : ''}
+                            <div class="post-actions">
+                                <div class="action-item" onclick="toggleComments('${post._id}', this)">💬 Comments</div>
+                                <div class="action-item like-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${post._id}', this)">
+                                    <span class="heart-icon">${isLiked ? '❤️' : '🤍'}</span>
+                                    <span class="like-count">${post.likes?.length || 0}</span>
+                                </div>
+                            </div>
+                            <div class="comments-section" id="comments-${post._id}">
+                                <div class="comments-list"></div>
+                                <form class="comment-form" onsubmit="submitComment(event, '${post._id}', this)">
+                                    <input type="text" placeholder="Write a comment..." required>
+                                    <button type="submit" class="btn-primary">Reply</button>
+                                </form>
+                            </div>
+                        </div>
+                    `;
+                    feedContainer.appendChild(postDiv);
+                });
+            } catch (err) {
+                console.error("Error loading profile:", err);
+            }
+        }
+
+        // Log Out
+        async function logout() {
+            try {
+                const res = await fetch('/api/users/logout', { method: 'POST' });
+                if (res.ok) {
+                    window.location.href = 'login.html';
+                }
+            } catch (err) {
+                console.error("Logout failed:", err);
+            }
+        }
+
+        // Toggle & load comments
+        async function toggleComments(postId, button) {
+            const postBody = button.closest('.post-body');
+            const commentsSection = postBody.querySelector('.comments-section');
+            commentsSection.classList.toggle('open');
+
+            if (commentsSection.classList.contains('open')) {
+                await fetchCommentsForPost(postId, commentsSection.querySelector('.comments-list'));
+            }
+        }
+
+        async function fetchCommentsForPost(postId, listDiv) {
+            try {
+                const res = await fetch(`/api/comments/${postId}`);
+                const comments = await res.json();
+                listDiv.innerHTML = comments.map(c => `
+                    <div class="comment">
+                        <img class="comment-avatar" src="${c.author?.avatar || 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Default_pfp.jpg/250px-Default_pfp.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail'}">
+                        <div class="comment-bubble">
+                            <strong>${c.author?.username || 'User'}</strong>
+                            <div>${c.text}</div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error("Failed to load comments:", err);
+            }
+        }
+
+        // Submit comment
+        async function submitComment(event, postId, form) {
+            event.preventDefault();
+            const input = form.querySelector('input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            try {
+                const res = await fetch(`/api/comments/${postId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+
+                if (res.status === 401) {
+                    alert("Please log in to comment.");
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                if (res.ok) {
+                    input.value = '';
+                    const listDiv = form.closest('.comments-section').querySelector('.comments-list');
+                    await fetchCommentsForPost(postId, listDiv);
+                }
+            } catch (err) {
+                console.error("Failed to post comment:", err);
+            }
+        }
+
+        // Like / Unlike
+        async function toggleLike(postId, button) {
+            try {
+                const res = await fetch(`/api/posts/${postId}/like`, { method: 'POST' });
+                if (res.status === 401) {
+                    alert("Please log in to like posts.");
+                    window.location.href = 'login.html';
+                    return;
+                }
+                const data = await res.json();
+                const countSpan = button.querySelector('.like-count');
+                const heartSpan = button.querySelector('.heart-icon');
+
+                countSpan.textContent = data.likeCount;
+                if (data.liked) {
+                    button.classList.add('liked');
+                    heartSpan.textContent = '❤️';
+                } else {
+                    button.classList.remove('liked');
+                    heartSpan.textContent = '🤍';
+                }
+            } catch (err) {
+                console.error("Error liking post:", err);
+            }
+        }
+    </script>
+</body>
+</html>
